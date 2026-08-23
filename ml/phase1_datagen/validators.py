@@ -1,10 +1,10 @@
-"""Validates Claude's generated turns and deterministically assembles the
-final training record.
+"""Validates the local model's generated turns and deterministically assembles
+the final training record.
 
 The tool-call message and the tool-result message are always built from the
-ScenarioSpec, never taken from Claude's text -- Claude only ever supplies the
-prose turns. See claude_client.INSTRUCTIONS for the contract Claude is asked
-to follow.
+ScenarioSpec, never taken from the model's text -- the model only ever
+supplies the prose turns. See local_llm_client.INSTRUCTIONS for the contract
+it's asked to follow.
 """
 
 import json

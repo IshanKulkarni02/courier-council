@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
-"""Generates the multi-turn Navigator training dataset via the Anthropic API.
+"""Generates the multi-turn Navigator training dataset using a local Ollama model.
 
-Requires ANTHROPIC_API_KEY in the environment (or a .env file next to this
-script).
+No hosted LLM API, no API key -- requires `ollama serve` running locally with
+the target model already pulled (default: llama3.1:8b-instruct, sized to fit
+comfortably in 16GB of unified memory on Apple Silicon; pass --model to use
+something else you have pulled).
+
+Local generation is slower than a hosted API and Ollama serves one request at
+a time by default, so budget real wall-clock time for a full run.
 
 Smoke test first:
+    ollama pull llama3.1:8b-instruct
     python generate_dataset.py --count 10
 
 Then scale up, resuming if interrupted:
@@ -18,10 +24,10 @@ from typing import Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # ml/
 
-from dotenv import load_dotenv
+import requests
 from tqdm import tqdm
 
-from phase1_datagen.claude_client import ClaudeConversationGenerator
+from phase1_datagen.local_llm_client import DEFAULT_HOST, DEFAULT_MODEL, LocalConversationGenerator, OllamaUnavailableError
 from phase1_datagen.scenario_sampler import ScenarioSampler
 from phase1_datagen.validators import ConversationAssembler, ConversationValidationError
 from phase1_datagen.writer import ResumableJSONLWriter
@@ -30,7 +36,8 @@ from phase1_datagen.writer import ResumableJSONLWriter
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--count", type=int, default=400, help="number of conversations to generate")
-    parser.add_argument("--model", type=str, default="claude-sonnet-5", help="teacher model")
+    parser.add_argument("--model", type=str, default=DEFAULT_MODEL, help="Ollama model tag to use as the teacher")
+    parser.add_argument("--ollama-host", type=str, default=DEFAULT_HOST)
     parser.add_argument("--ratio-vague", type=float, default=0.55, help="fraction using vague_then_isolate")
     parser.add_argument("--continuation-rate", type=float, default=0.8, help="fraction continuing past the tool call")
     parser.add_argument("--herd-mentality-rate", type=float, default=0.2, help="fraction of eligible scenarios including a herd-mentality beat")
@@ -46,7 +53,6 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    load_dotenv()
     args = parse_args()
 
     if not args.resume and args.output.exists():
@@ -55,13 +61,17 @@ def main() -> None:
             "or delete/rename it to start fresh."
         )
 
+    try:
+        generator = LocalConversationGenerator(model=args.model, host=args.ollama_host)
+    except OllamaUnavailableError as exc:
+        raise SystemExit(str(exc))
+
     sampler = ScenarioSampler(
         ratio_vague=args.ratio_vague,
         continuation_rate=args.continuation_rate,
         herd_mentality_rate=args.herd_mentality_rate,
         seed=args.seed,
     )
-    generator = ClaudeConversationGenerator(model=args.model)
     state_path = args.output.with_name(args.output.stem + ".generation_state.json")
     writer = ResumableJSONLWriter(args.output, state_path)
 
@@ -81,7 +91,7 @@ def main() -> None:
                 record = ConversationAssembler(spec).assemble(generated)
                 record["metadata"]["generator_model"] = args.model
                 break
-            except (ConversationValidationError, ValueError) as exc:
+            except (ConversationValidationError, ValueError, requests.RequestException) as exc:
                 last_error = exc
                 continue
 
