@@ -1,0 +1,15 @@
+# Install on the RTX 3050 laptop -- CUDA required. Unsloth will not run on the
+# Mac this repo was authored on. See SETUP_WSL2.md for the recommended
+# environment.
+#
+# Install torch first, matching your installed CUDA driver, e.g.:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+# then:
+#   pip install -r requirements.txt
+unsloth
+trl>=0.12.0
+transformers>=4.46.0
+datasets>=2.19.0
+bitsandbytes
+accelerate
+xformers

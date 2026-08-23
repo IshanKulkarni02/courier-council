@@ -1,2 +1,9 @@
 graphify-out/.graphify_python
 graphify-out/.graphify_root
+
+# ml pipeline: generated data / trained model artifacts, not source
+ml/phase1_datagen/data/
+ml/phase2_finetune/outputs/
+__pycache__/
+*.pyc
+.env
