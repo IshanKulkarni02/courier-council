@@ -1,8 +1,8 @@
-"""Hand-written exemplar conversations embedded in the Claude generation
-prompt. These anchor Claude's prose style (Navigator voice, <4 sentences per
-turn, ends on a question, indirect behavioral questions) and the exact
-input/output JSON contract described in claude_client.INSTRUCTIONS. They are
-never used as training data themselves.
+"""Hand-written exemplar conversations embedded in the local model's generation
+prompt. These anchor its prose style (Navigator voice, <4 sentences per turn,
+ends on a question, indirect behavioral questions) and the exact input/output
+JSON contract described in local_llm_client.INSTRUCTIONS. They are never used
+as training data themselves.
 """
 
 import json
